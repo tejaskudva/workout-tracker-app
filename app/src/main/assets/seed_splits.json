@@ -1,0 +1,168 @@
+[
+  {
+    "name": "PPL (3-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Push",
+        "day_order": 0,
+        "matching_tags": ["push", "chest", "shoulders", "triceps"]
+      },
+      {
+        "name": "Pull",
+        "day_order": 1,
+        "matching_tags": ["pull", "back", "biceps", "forearms", "rear_delts"]
+      },
+      {
+        "name": "Legs",
+        "day_order": 2,
+        "matching_tags": ["legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      }
+    ]
+  },
+  {
+    "name": "PPL (6-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Push A",
+        "day_order": 0,
+        "matching_tags": ["push", "chest", "shoulders", "triceps"]
+      },
+      {
+        "name": "Pull A",
+        "day_order": 1,
+        "matching_tags": ["pull", "back", "biceps", "forearms", "rear_delts"]
+      },
+      {
+        "name": "Legs A",
+        "day_order": 2,
+        "matching_tags": ["legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      },
+      {
+        "name": "Push B",
+        "day_order": 3,
+        "matching_tags": ["push", "chest", "shoulders", "triceps"]
+      },
+      {
+        "name": "Pull B",
+        "day_order": 4,
+        "matching_tags": ["pull", "back", "biceps", "forearms", "rear_delts"]
+      },
+      {
+        "name": "Legs B",
+        "day_order": 5,
+        "matching_tags": ["legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      }
+    ]
+  },
+  {
+    "name": "Upper / Lower (4-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Upper A",
+        "day_order": 0,
+        "matching_tags": ["upper", "chest", "back", "shoulders", "biceps", "triceps"]
+      },
+      {
+        "name": "Lower A",
+        "day_order": 1,
+        "matching_tags": ["lower", "legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      },
+      {
+        "name": "Upper B",
+        "day_order": 2,
+        "matching_tags": ["upper", "chest", "back", "shoulders", "biceps", "triceps"]
+      },
+      {
+        "name": "Lower B",
+        "day_order": 3,
+        "matching_tags": ["lower", "legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      }
+    ]
+  },
+  {
+    "name": "UL + PPL (5-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Upper",
+        "day_order": 0,
+        "matching_tags": ["upper", "chest", "back", "shoulders", "biceps", "triceps"]
+      },
+      {
+        "name": "Lower",
+        "day_order": 1,
+        "matching_tags": ["lower", "legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      },
+      {
+        "name": "Push",
+        "day_order": 2,
+        "matching_tags": ["push", "chest", "shoulders", "triceps"]
+      },
+      {
+        "name": "Pull",
+        "day_order": 3,
+        "matching_tags": ["pull", "back", "biceps", "forearms", "rear_delts"]
+      },
+      {
+        "name": "Legs",
+        "day_order": 4,
+        "matching_tags": ["legs", "quads", "hamstrings", "glutes", "calves", "core"]
+      }
+    ]
+  },
+  {
+    "name": "Bro Split (5-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Chest",
+        "day_order": 0,
+        "matching_tags": ["chest"]
+      },
+      {
+        "name": "Back",
+        "day_order": 1,
+        "matching_tags": ["back", "rear_delts"]
+      },
+      {
+        "name": "Shoulders",
+        "day_order": 2,
+        "matching_tags": ["shoulders", "rear_delts", "traps"]
+      },
+      {
+        "name": "Arms",
+        "day_order": 3,
+        "matching_tags": ["biceps", "triceps", "forearms", "arms"]
+      },
+      {
+        "name": "Legs",
+        "day_order": 4,
+        "matching_tags": ["legs", "quads", "hamstrings", "glutes", "calves"]
+      }
+    ]
+  },
+  {
+    "name": "Full Body (3-Day)",
+    "is_custom": false,
+    "days": [
+      {
+        "name": "Full Body A",
+        "day_order": 0,
+        "matching_tags": ["compound", "full_body", "chest", "back", "quads", "hamstrings", "shoulders", "core"]
+      },
+      {
+        "name": "Full Body B",
+        "day_order": 1,
+        "matching_tags": ["compound", "full_body", "chest", "back", "quads", "hamstrings", "glutes", "shoulders", "core"]
+      },
+      {
+        "name": "Full Body C",
+        "day_order": 2,
+        "matching_tags": ["compound", "full_body", "chest", "back", "quads", "hamstrings", "arms", "core"]
+      }
+    ]
+  }
+]
