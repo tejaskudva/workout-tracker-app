@@ -44,16 +44,40 @@ data class BackupWorkoutSession(
     val entries: List<BackupWorkoutEntry>
 )
 
+data class BackupProfile(
+    val heightCm: Double? = null,
+    val formulaSex: String = "unset",
+    val measureUnit: String = "cm"
+)
+
+data class BackupBodyMeasurement(
+    val date: String,
+    val weight: Double? = null,
+    val weightUnit: String = "kg",
+    val neckCm: Double? = null,
+    val chestCm: Double? = null,
+    val waistCm: Double? = null,
+    val hipsCm: Double? = null,
+    val leftArmCm: Double? = null,
+    val rightArmCm: Double? = null,
+    val forearmCm: Double? = null,
+    val thighCm: Double? = null,
+    val calfCm: Double? = null,
+    val notes: String? = null
+)
+
 data class BackupPayload(
     val version: Int = CURRENT_VERSION,
     val exportedAt: String,
     val weightUnit: String,
     val exercises: List<BackupExercise>,
     val splits: List<BackupSplit>,
-    val sessions: List<BackupWorkoutSession>
+    val sessions: List<BackupWorkoutSession>,
+    val profile: BackupProfile? = null,
+    val bodyMeasurements: List<BackupBodyMeasurement> = emptyList()
 ) {
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
     }
 }
 
@@ -143,6 +167,37 @@ object BackupCodec {
         }
         root.put("workout_sessions", sessionsArr)
 
+        payload.profile?.let { prof ->
+            root.put(
+                "profile",
+                JSONObject()
+                    .put("height_cm", prof.heightCm ?: JSONObject.NULL)
+                    .put("formula_sex", prof.formulaSex)
+                    .put("measure_unit", prof.measureUnit)
+            )
+        }
+
+        val measurementsArr = JSONArray()
+        payload.bodyMeasurements.forEach { m ->
+            measurementsArr.put(
+                JSONObject()
+                    .put("date", m.date)
+                    .put("weight", m.weight ?: JSONObject.NULL)
+                    .put("weight_unit", m.weightUnit)
+                    .put("neck_cm", m.neckCm ?: JSONObject.NULL)
+                    .put("chest_cm", m.chestCm ?: JSONObject.NULL)
+                    .put("waist_cm", m.waistCm ?: JSONObject.NULL)
+                    .put("hips_cm", m.hipsCm ?: JSONObject.NULL)
+                    .put("left_arm_cm", m.leftArmCm ?: JSONObject.NULL)
+                    .put("right_arm_cm", m.rightArmCm ?: JSONObject.NULL)
+                    .put("forearm_cm", m.forearmCm ?: JSONObject.NULL)
+                    .put("thigh_cm", m.thighCm ?: JSONObject.NULL)
+                    .put("calf_cm", m.calfCm ?: JSONObject.NULL)
+                    .put("notes", m.notes ?: JSONObject.NULL)
+            )
+        }
+        root.put("body_measurements", measurementsArr)
+
         return root.toString(2)
     }
 
@@ -212,13 +267,47 @@ object BackupCodec {
             )
         }
 
+        val profileObj = root.optJSONObject("profile")
+        val profile = profileObj?.let { pObj ->
+            BackupProfile(
+                heightCm = if (pObj.isNull("height_cm")) null else pObj.optDouble("height_cm").takeIf { it > 0.0 },
+                formulaSex = pObj.optString("formula_sex", "unset"),
+                measureUnit = pObj.optString("measure_unit", "cm").let { if (it == "in") "in" else "cm" }
+            )
+        }
+
+        val measurementsArr = root.optJSONArray("body_measurements") ?: JSONArray()
+        val bodyMeasurements = List(measurementsArr.length()) { i ->
+            val mObj = measurementsArr.getJSONObject(i)
+            fun optDoubleOrNull(key: String): Double? =
+                if (mObj.isNull(key)) null else mObj.optDouble(key).takeIf { it.isFinite() && it > 0.0 }
+
+            BackupBodyMeasurement(
+                date = mObj.getString("date").trim(),
+                weight = optDoubleOrNull("weight"),
+                weightUnit = mObj.optString("weight_unit", "kg").let { if (it == "lb") "lb" else "kg" },
+                neckCm = optDoubleOrNull("neck_cm"),
+                chestCm = optDoubleOrNull("chest_cm"),
+                waistCm = optDoubleOrNull("waist_cm"),
+                hipsCm = optDoubleOrNull("hips_cm"),
+                leftArmCm = optDoubleOrNull("left_arm_cm"),
+                rightArmCm = optDoubleOrNull("right_arm_cm"),
+                forearmCm = optDoubleOrNull("forearm_cm"),
+                thighCm = optDoubleOrNull("thigh_cm"),
+                calfCm = optDoubleOrNull("calf_cm"),
+                notes = if (mObj.isNull("notes")) null else mObj.optString("notes").takeIf { it.isNotBlank() }
+            )
+        }
+
         return BackupPayload(
             version = version,
             exportedAt = exportedAt,
             weightUnit = weightUnit,
             exercises = exercises,
             splits = splits,
-            sessions = sessions
+            sessions = sessions,
+            profile = profile,
+            bodyMeasurements = bodyMeasurements
         )
     }
 

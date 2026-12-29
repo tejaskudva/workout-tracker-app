@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.workouttracker.app.data.local.AppPreferences
 import com.workouttracker.app.data.local.JsonListCodec
 import com.workouttracker.app.data.local.WorkoutDatabase
+import com.workouttracker.app.data.local.entity.BodyMeasurementEntity
 import com.workouttracker.app.data.local.entity.ExerciseEntity
 import com.workouttracker.app.data.local.entity.SplitDayEntity
 import com.workouttracker.app.data.local.entity.SplitDayExerciseEntity
@@ -28,6 +29,7 @@ class BackupManager(
     private val exerciseDao = database.exerciseDao()
     private val linkDao = database.splitDayExerciseDao()
     private val workoutDao = database.workoutDao()
+    private val bodyMeasurementDao = database.bodyMeasurementDao()
 
     suspend fun exportJsonString(): Pair<String, BackupStats> = withContext(Dispatchers.IO) {
         val exercises = exerciseDao.getAllExercises()
@@ -96,12 +98,37 @@ class BackupManager(
             )
         }
 
+        val currentProfile = preferences.profile.value
+        val measurements = bodyMeasurementDao.getAllAscending().map { m ->
+            BackupBodyMeasurement(
+                date = m.date,
+                weight = m.weight,
+                weightUnit = m.weightUnit,
+                neckCm = m.neckCm,
+                chestCm = m.chestCm,
+                waistCm = m.waistCm,
+                hipsCm = m.hipsCm,
+                leftArmCm = m.leftArmCm,
+                rightArmCm = m.rightArmCm,
+                forearmCm = m.forearmCm,
+                thighCm = m.thighCm,
+                calfCm = m.calfCm,
+                notes = m.notes
+            )
+        }
+
         val payload = BackupPayload(
             exportedAt = LocalDateTime.now().toString(),
             weightUnit = preferences.weightUnit.value,
             exercises = backupExercises,
             splits = backupSplits,
-            sessions = backupSessions
+            sessions = backupSessions,
+            profile = BackupProfile(
+                heightCm = currentProfile.heightCm,
+                formulaSex = currentProfile.formulaSex,
+                measureUnit = currentProfile.measureUnit
+            ),
+            bodyMeasurements = measurements
         )
 
         val stats = BackupStats(
@@ -248,9 +275,39 @@ class BackupManager(
                     importedEntries++
                 }
             }
+
+            // 4. Restore body measurements (v2 backups; empty list on v1 backups).
+            payload.bodyMeasurements.forEach { m ->
+                val existing = bodyMeasurementDao.getByDate(m.date)
+                bodyMeasurementDao.upsert(
+                    BodyMeasurementEntity(
+                        id = existing?.id ?: 0L,
+                        date = m.date,
+                        weight = m.weight,
+                        weightUnit = m.weightUnit,
+                        neckCm = m.neckCm,
+                        chestCm = m.chestCm,
+                        waistCm = m.waistCm,
+                        hipsCm = m.hipsCm,
+                        leftArmCm = m.leftArmCm,
+                        rightArmCm = m.rightArmCm,
+                        forearmCm = m.forearmCm,
+                        thighCm = m.thighCm,
+                        calfCm = m.calfCm,
+                        notes = m.notes
+                    )
+                )
+            }
         }
 
         preferences.setWeightUnit(payload.weightUnit)
+        payload.profile?.let { prof ->
+            preferences.updateProfile(
+                heightCm = prof.heightCm,
+                formulaSex = prof.formulaSex,
+                measureUnit = prof.measureUnit
+            )
+        }
         BackupStats(
             sessions = importedSessions,
             entries = importedEntries,

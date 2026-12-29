@@ -6,14 +6,18 @@ import androidx.lifecycle.viewModelScope
 import com.workouttracker.app.data.backup.BackupManager
 import com.workouttracker.app.data.local.AppPreferences
 import com.workouttracker.app.data.local.JsonListCodec
+import com.workouttracker.app.data.local.UserProfilePrefs
 import com.workouttracker.app.data.local.dao.ExerciseHistoryRow
 import com.workouttracker.app.data.local.dao.SplitDayExerciseItem
 import com.workouttracker.app.data.local.dao.SplitWithDays
+import com.workouttracker.app.data.local.entity.BodyMeasurementEntity
 import com.workouttracker.app.data.local.entity.ExerciseEntity
 import com.workouttracker.app.data.local.entity.SetEntry
 import com.workouttracker.app.data.local.entity.SplitDayEntity
 import com.workouttracker.app.data.repository.SplitDayDraft
 import com.workouttracker.app.data.repository.WorkoutRepository
+import com.workouttracker.app.domain.ExerciseProgressSummary
+import com.workouttracker.app.domain.ProgressAnalytics
 import com.workouttracker.app.domain.WeightFormatter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -62,11 +66,16 @@ data class MainUiState(
     val saveStatus: SaveStatus = SaveStatus.IDLE,
     val showSplitSelector: Boolean = false,
     val showSettings: Boolean = false,
+    val showProgressSummary: Boolean = false,
+    val showBodyStats: Boolean = false,
     val showExercisePicker: Boolean = false,
     val showCreateCustomExercise: Boolean = false,
     val customExerciseError: String? = null,
     val historyExercise: ExerciseEntity? = null,
     val historyRows: List<ExerciseHistoryRow> = emptyList(),
+    val progressSummaries: List<ExerciseProgressSummary> = emptyList(),
+    val profile: UserProfilePrefs = UserProfilePrefs(),
+    val bodyMeasurements: List<BodyMeasurementEntity> = emptyList(),
     val sessionCount: Int = 0,
     val entryCount: Int = 0,
     val backupMessage: String? = null
@@ -84,6 +93,8 @@ data class MainUiState(
 private data class ModalUiFlags(
     val showSplitSelector: Boolean = false,
     val showSettings: Boolean = false,
+    val showProgressSummary: Boolean = false,
+    val showBodyStats: Boolean = false,
     val showExercisePicker: Boolean = false,
     val showCreateCustomExercise: Boolean = false,
     val customExerciseError: String? = null,
@@ -158,10 +169,26 @@ class WorkoutSetupViewModel(
     private val statsAndHistoryFlow = combine(
         historyRowsFlow,
         repository.observeSessionCount(),
-        repository.observeEntryCount()
-    ) { historyRows, sessionCount, entryCount ->
-        Triple(historyRows, sessionCount, entryCount)
+        repository.observeEntryCount(),
+        repository.observeAllRecordedExercisePoints(),
+        repository.observeBodyMeasurements()
+    ) { historyRows, sessionCount, entryCount, recordedPoints, measurements ->
+        AnalyticsSnapshot(
+            historyRows = historyRows,
+            sessionCount = sessionCount,
+            entryCount = entryCount,
+            progressSummaries = ProgressAnalytics.buildExerciseSummaries(recordedPoints),
+            bodyMeasurements = measurements
+        )
     }
+
+    private data class AnalyticsSnapshot(
+        val historyRows: List<ExerciseHistoryRow>,
+        val sessionCount: Int,
+        val entryCount: Int,
+        val progressSummaries: List<ExerciseProgressSummary>,
+        val bodyMeasurements: List<BodyMeasurementEntity>
+    )
 
     init {
         // Smart rotation: on first load of an active split, pre-select today's or next rotation day.
@@ -257,9 +284,9 @@ class WorkoutSetupViewModel(
         coreDataFlow,
         modalFlags,
         loggingState,
-        preferences.weightUnit,
+        combine(preferences.weightUnit, preferences.profile) { u, p -> u to p },
         statsAndHistoryFlow
-    ) { data, flags, logging, unit, statsAndHistory ->
+    ) { data, flags, logging, (unit, profile), analytics ->
         MainUiState(
             isLoading = false,
             allSplits = data.allSplits,
@@ -276,13 +303,18 @@ class WorkoutSetupViewModel(
             saveStatus = logging.saveStatus,
             showSplitSelector = flags.showSplitSelector || data.activeSplit == null,
             showSettings = flags.showSettings,
+            showProgressSummary = flags.showProgressSummary,
+            showBodyStats = flags.showBodyStats,
             showExercisePicker = flags.showExercisePicker,
             showCreateCustomExercise = flags.showCreateCustomExercise,
             customExerciseError = flags.customExerciseError,
             historyExercise = flags.historyExercise,
-            historyRows = statsAndHistory.first,
-            sessionCount = statsAndHistory.second,
-            entryCount = statsAndHistory.third,
+            historyRows = analytics.historyRows,
+            progressSummaries = analytics.progressSummaries,
+            profile = profile,
+            bodyMeasurements = analytics.bodyMeasurements,
+            sessionCount = analytics.sessionCount,
+            entryCount = analytics.entryCount,
             backupMessage = flags.backupMessage
         )
     }.stateIn(
@@ -531,6 +563,39 @@ class WorkoutSetupViewModel(
             if (selectedDayIdFlow.value == day.id) {
                 selectedDayIdFlow.value = null
             }
+        }
+    }
+
+    fun openProgressSummary() {
+        flushPendingSaves()
+        modalFlags.update { it.copy(showProgressSummary = true) }
+    }
+
+    fun closeProgressSummary() {
+        modalFlags.update { it.copy(showProgressSummary = false) }
+    }
+
+    fun openBodyStats() {
+        modalFlags.update { it.copy(showBodyStats = true) }
+    }
+
+    fun closeBodyStats() {
+        modalFlags.update { it.copy(showBodyStats = false) }
+    }
+
+    fun updateProfile(heightCm: Double?, formulaSex: String, measureUnit: String) {
+        preferences.updateProfile(heightCm, formulaSex, measureUnit)
+    }
+
+    fun saveBodyMeasurement(measurement: BodyMeasurementEntity) {
+        viewModelScope.launch {
+            repository.saveBodyMeasurement(measurement)
+        }
+    }
+
+    fun deleteBodyMeasurement(id: Long) {
+        viewModelScope.launch {
+            repository.deleteBodyMeasurement(id)
         }
     }
 

@@ -1,8 +1,10 @@
 package com.workouttracker.app
 
+import com.workouttracker.app.data.backup.BackupBodyMeasurement
 import com.workouttracker.app.data.backup.BackupCodec
 import com.workouttracker.app.data.backup.BackupExercise
 import com.workouttracker.app.data.backup.BackupPayload
+import com.workouttracker.app.data.backup.BackupProfile
 import com.workouttracker.app.data.backup.BackupSplit
 import com.workouttracker.app.data.backup.BackupSplitDay
 import com.workouttracker.app.data.backup.BackupWorkoutEntry
@@ -58,6 +60,18 @@ class BackupCodecTest {
                         )
                     )
                 )
+            ),
+            profile = BackupProfile(heightCm = 178.0, formulaSex = "male", measureUnit = "cm"),
+            bodyMeasurements = listOf(
+                BackupBodyMeasurement(
+                    date = "2026-12-30",
+                    weight = 78.0,
+                    weightUnit = "kg",
+                    neckCm = 39.0,
+                    waistCm = 86.0,
+                    rightArmCm = 37.5,
+                    notes = "morning fasted"
+                )
             )
         )
 
@@ -65,6 +79,24 @@ class BackupCodecTest {
         val decoded = BackupCodec.decodeJson(encoded)
 
         assertEquals(payload, decoded)
+    }
+
+    @Test
+    fun decodesLegacyV1BackupWithoutBodyStats() {
+        val v1Json = """
+            {
+              "version": 1,
+              "exported_at": "2026-12-29T10:00:00",
+              "weight_unit": "kg",
+              "exercises": [],
+              "splits": [],
+              "workout_sessions": []
+            }
+        """.trimIndent()
+        val decoded = BackupCodec.decodeJson(v1Json)
+        assertEquals(1, decoded.version)
+        assertEquals("kg", decoded.weightUnit)
+        assertEquals(emptyList<BackupBodyMeasurement>(), decoded.bodyMeasurements)
     }
 
     @Test

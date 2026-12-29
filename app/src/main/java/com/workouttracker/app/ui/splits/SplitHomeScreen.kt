@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -84,6 +85,7 @@ fun SplitHomeScreen(
     onNextDate: () -> Unit,
     onToggleEditMode: () -> Unit,
     onOpenSplitSelector: () -> Unit,
+    onOpenProgressSummary: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenExercisePicker: () -> Unit,
     onOpenExerciseHistory: (com.workouttracker.app.data.local.entity.ExerciseEntity) -> Unit,
@@ -163,6 +165,13 @@ fun SplitHomeScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onOpenProgressSummary) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.TrendingUp,
+                            contentDescription = "Progressive overload summary",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
                     IconButton(onClick = onToggleEditMode) {
                         Icon(
                             imageVector = if (isEditMode) Icons.Rounded.Done else Icons.Rounded.Tune,

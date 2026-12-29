@@ -23,6 +23,24 @@ data class ExerciseHistoryRow(
     val notes: String?
 )
 
+data class RecordedExercisePointRow(
+    @ColumnInfo(name = "entry_id")
+    val entryId: Long,
+    @ColumnInfo(name = "exercise_id")
+    val exerciseId: Long,
+    @ColumnInfo(name = "exercise_name")
+    val exerciseName: String,
+    @ColumnInfo(name = "primary_tag")
+    val primaryTag: String,
+    val equipment: String?,
+    val date: String,
+    val weight: Double,
+    val unit: String,
+    @ColumnInfo(name = "sets_json")
+    val setsJson: String?,
+    val notes: String?
+)
+
 @Dao
 interface WorkoutDao {
     @Query("SELECT COUNT(*) FROM workout_sessions")
@@ -68,6 +86,18 @@ interface WorkoutDao {
 
     @Query("SELECT * FROM workout_entries WHERE session_id = :sessionId AND exercise_id = :exerciseId LIMIT 1")
     suspend fun getEntry(sessionId: Long, exerciseId: Long): WorkoutEntryEntity?
+
+    @Query(
+        """
+        SELECT we.id AS entry_id, e.id AS exercise_id, e.name AS exercise_name,
+               e.primary_tag, e.equipment, ws.date, we.weight, we.unit, we.sets_json, we.notes
+        FROM workout_entries we
+        INNER JOIN workout_sessions ws ON ws.id = we.session_id
+        INNER JOIN exercises e ON e.id = we.exercise_id
+        ORDER BY ws.date ASC, we.id ASC
+        """
+    )
+    fun observeAllRecordedExercisePoints(): Flow<List<RecordedExercisePointRow>>
 
     @Query(
         """

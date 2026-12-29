@@ -26,9 +26,11 @@ import com.workouttracker.app.ui.WorkoutSetupViewModel
 import com.workouttracker.app.ui.history.ExerciseHistorySheet
 import com.workouttracker.app.ui.picker.CreateCustomExerciseDialog
 import com.workouttracker.app.ui.picker.ExercisePickerSheet
+import com.workouttracker.app.ui.progress.ProgressSummaryScreen
 import com.workouttracker.app.ui.settings.SettingsScreen
 import com.workouttracker.app.ui.splits.SplitHomeScreen
 import com.workouttracker.app.ui.splits.SplitSelectorScreen
+import com.workouttracker.app.ui.stats.BodyStatsScreen
 import com.workouttracker.app.ui.theme.WorkoutTrackerTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -137,6 +139,27 @@ class MainActivity : ComponentActivity() {
 
                 val activeSplit = uiState.activeSplit
                 when {
+                    uiState.showProgressSummary -> {
+                        BackHandler { viewModel.closeProgressSummary() }
+                        ProgressSummaryScreen(
+                            summaries = uiState.progressSummaries,
+                            onBack = viewModel::closeProgressSummary
+                        )
+                    }
+
+                    uiState.showBodyStats -> {
+                        BackHandler { viewModel.closeBodyStats() }
+                        BodyStatsScreen(
+                            profile = uiState.profile,
+                            weightUnit = uiState.weightUnit,
+                            measurements = uiState.bodyMeasurements,
+                            onUpdateProfile = viewModel::updateProfile,
+                            onSaveMeasurement = viewModel::saveBodyMeasurement,
+                            onDeleteMeasurement = viewModel::deleteBodyMeasurement,
+                            onBack = viewModel::closeBodyStats
+                        )
+                    }
+
                     uiState.showSettings -> {
                         BackHandler { viewModel.closeSettings() }
                         SettingsScreen(
@@ -160,6 +183,7 @@ class MainActivity : ComponentActivity() {
                             onImportCsv = {
                                 importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain", "*/*"))
                             },
+                            onOpenBodyStats = viewModel::openBodyStats,
                             onBack = viewModel::closeSettings
                         )
                     }
@@ -199,6 +223,7 @@ class MainActivity : ComponentActivity() {
                             onNextDate = viewModel::goToNextDate,
                             onToggleEditMode = viewModel::toggleEditMode,
                             onOpenSplitSelector = viewModel::openSplitSelector,
+                            onOpenProgressSummary = viewModel::openProgressSummary,
                             onOpenSettings = viewModel::openSettings,
                             onOpenExercisePicker = viewModel::openExercisePicker,
                             onOpenExerciseHistory = viewModel::openExerciseHistory,

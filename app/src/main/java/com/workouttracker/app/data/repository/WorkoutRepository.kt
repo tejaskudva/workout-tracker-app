@@ -1,13 +1,16 @@
 package com.workouttracker.app.data.repository
 
 import com.workouttracker.app.data.local.JsonListCodec
+import com.workouttracker.app.data.local.dao.BodyMeasurementDao
 import com.workouttracker.app.data.local.dao.ExerciseDao
 import com.workouttracker.app.data.local.dao.ExerciseHistoryRow
+import com.workouttracker.app.data.local.dao.RecordedExercisePointRow
 import com.workouttracker.app.data.local.dao.SplitDao
 import com.workouttracker.app.data.local.dao.SplitDayExerciseDao
 import com.workouttracker.app.data.local.dao.SplitDayExerciseItem
 import com.workouttracker.app.data.local.dao.SplitWithDays
 import com.workouttracker.app.data.local.dao.WorkoutDao
+import com.workouttracker.app.data.local.entity.BodyMeasurementEntity
 import com.workouttracker.app.data.local.entity.ExerciseEntity
 import com.workouttracker.app.data.local.entity.SetEntry
 import com.workouttracker.app.data.local.entity.SplitDayEntity
@@ -26,7 +29,8 @@ class WorkoutRepository(
     private val splitDao: SplitDao,
     private val exerciseDao: ExerciseDao,
     private val splitDayExerciseDao: SplitDayExerciseDao,
-    private val workoutDao: WorkoutDao
+    private val workoutDao: WorkoutDao,
+    private val bodyMeasurementDao: BodyMeasurementDao
 ) {
     fun observeSplitsWithDays(): Flow<List<SplitWithDays>> = splitDao.observeSplitsWithDays()
 
@@ -49,6 +53,21 @@ class WorkoutRepository(
 
     fun observeExerciseHistory(exerciseId: Long): Flow<List<ExerciseHistoryRow>> =
         workoutDao.observeExerciseHistory(exerciseId)
+
+    fun observeAllRecordedExercisePoints(): Flow<List<RecordedExercisePointRow>> =
+        workoutDao.observeAllRecordedExercisePoints()
+
+    fun observeBodyMeasurements(): Flow<List<BodyMeasurementEntity>> =
+        bodyMeasurementDao.observeAll()
+
+    suspend fun saveBodyMeasurement(measurement: BodyMeasurementEntity): Long {
+        val existing = bodyMeasurementDao.getByDate(measurement.date)
+        return bodyMeasurementDao.upsert(measurement.copy(id = existing?.id ?: 0L))
+    }
+
+    suspend fun deleteBodyMeasurement(id: Long) {
+        bodyMeasurementDao.deleteById(id)
+    }
 
     suspend fun setActiveSplit(splitId: Long) {
         splitDao.setActiveSplit(splitId)

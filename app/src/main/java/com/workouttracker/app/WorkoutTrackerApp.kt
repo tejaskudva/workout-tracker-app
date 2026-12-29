@@ -16,7 +16,8 @@ class WorkoutTrackerApp : Application() {
             splitDao = database.splitDao(),
             exerciseDao = database.exerciseDao(),
             splitDayExerciseDao = database.splitDayExerciseDao(),
-            workoutDao = database.workoutDao()
+            workoutDao = database.workoutDao(),
+            bodyMeasurementDao = database.bodyMeasurementDao()
         )
     }
 
